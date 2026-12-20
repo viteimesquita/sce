@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SCE</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjU3IiBoZWlnaHQ9IjU3IiByeD0iMTEuNSIvPjwvY2xpcFBhdGg+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iMjkiIGhlaWdodD0iNTgiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzMiIgeT0iMyIgd2lkdGg9IjI5IiBoZWlnaHQ9IjU4IiBmaWxsPSIjZDIxYzFjIi8+PC9nPjxyZWN0IHg9IjYuMjUiIHk9IjYuMjUiIHdpZHRoPSI1MS41IiBoZWlnaHQ9IjUxLjUiIHJ4PSI4Ljc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMwZjIyMzMiIHN0cm9rZS13aWR0aD0iNS41Ii8+PC9zdmc+">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjU3IiBoZWlnaHQ9IjU3IiByeD0iMTUiLz48L2NsaXBQYXRoPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE4IiBmaWxsPSIjMGYyMjMzIi8+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjI4LjUiIGhlaWdodD0iNTciIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzMiIgeT0iMy41IiB3aWR0aD0iMjguNSIgaGVpZ2h0PSI1NyIgZmlsbD0iI2QyMWMxYyIvPjwvZz48L3N2Zz4=">
 <!-- O iOS não aceita data: URI aqui: a documentação da Apple só prevê
      caminho de arquivo, e um data: URI faz o iPhone inventar o ícone.
      O PNG vai ao lado desta página, com o nome que o iOS procura
@@ -92,7 +92,14 @@ button.ok{width:100%;padding:13px;border:0;border-radius:10px;background:var(--u
 </head>
 <body>
 <div class="topo">
-  <svg class="bandeira" viewBox="0 0 64 64" aria-hidden="true"><clipPath id="c"><rect x="3.5" y="3.5" width="57" height="57" rx="11.5"/></clipPath><g clip-path="url(#c)"><rect x="3" y="3" width="29" height="58" fill="#fff"/><rect x="32" y="3" width="29" height="58" fill="#d21c1c"/></g><rect x="6.25" y="6.25" width="51.5" height="51.5" rx="8.75" fill="none" stroke="#0f2233" stroke-width="5.5"/></svg>
+  <svg class="bandeira" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <clipPath id="c"><rect x="3.5" y="3.5" width="57" height="57" rx="15"/></clipPath>
+      <rect width="64" height="64" rx="18" fill="#0f2233"/>
+      <g clip-path="url(#c)">
+        <rect x="3.5" y="3.5" width="28.5" height="57" fill="#ffffff"/>
+        <rect x="32" y="3.5" width="28.5" height="57" fill="#d21c1c"/>
+      </g>
+    </svg>
   <div><b>SCE</b><span id="topoSub">—</span></div>
 </div>
 <div id="corpo"></div>
