@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SCE</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjU3IiBoZWlnaHQ9IjU3IiByeD0iMTEuNSIvPjwvY2xpcFBhdGg+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cmVjdCB4PSIzIiB5PSIzIiB3aWR0aD0iMjkiIGhlaWdodD0iNTgiIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzMiIgeT0iMyIgd2lkdGg9IjI5IiBoZWlnaHQ9IjU4IiBmaWxsPSIjZDIxYzFjIi8+PC9nPjxyZWN0IHg9IjYuMjUiIHk9IjYuMjUiIHdpZHRoPSI1MS41IiBoZWlnaHQ9IjUxLjUiIHJ4PSI4Ljc1IiBmaWxsPSJub25lIiBzdHJva2U9IiMwZjIyMzMiIHN0cm9rZS13aWR0aD0iNS41Ii8+PC9zdmc+">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgZmlsbD0iIzBmMjIzMyIvPjxyZWN0IHg9IjI2IiB5PSIyNiIgd2lkdGg9IjY0IiBoZWlnaHQ9IjEyOCIgZmlsbD0iI2ZmZmZmZiIvPjxyZWN0IHg9IjkwIiB5PSIyNiIgd2lkdGg9IjY0IiBoZWlnaHQ9IjEyOCIgZmlsbD0iI2QyMWMxYyIvPjwvc3ZnPg==">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SCE">
+<meta name="theme-color" content="#0f2233">
+<!--
+  SCE no iPhone — só leitura.
+  Esta página é PÚBLICA e nasce vazia: nenhum dado e nenhum identificador
+  dentro dela. O ID do gist é digitado uma vez no próprio aparelho e fica
+  no localStorage dele. Nenhum token, nunca: um gist secreto é lido por
+  quem tem o ID, e esta página só lê.
+-->
+<style>
+:root{
+  --fundo:#f3f5f7; --cartao:#fff; --tinta:#13212e; --tinta2:#4a5a68; --tinta3:#79899a;
+  --risco:#e3e8ed; --ui:#096c9b; --ui-fraco:#eaf2f7; --bom:#118a5c; --mau:#b3341f; --alerta:#b06a00;
+}
+@media (prefers-color-scheme:dark){
+  :root{ --fundo:#0e1419; --cartao:#161e26; --tinta:#e7edf2; --tinta2:#9fb0bd; --tinta3:#72828f;
+         --risco:#232e38; --ui:#4aa8d8; --ui-fraco:#15242e; --bom:#3fbb8a; --mau:#e4705c; --alerta:#d99b3a; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fundo);color:var(--tinta);
+  font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+body{padding:max(14px,env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom))}
+.topo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.bandeira{width:26px;height:26px;flex:0 0 auto}
+.topo b{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.topo span{color:var(--tinta3);font-size:12px;display:block;font-weight:400}
+.cartao{background:var(--cartao);border:1px solid var(--risco);border-radius:14px;padding:16px;margin-bottom:12px}
+.rot{color:var(--tinta3);font-size:12.5px;letter-spacing:.02em;margin-bottom:9px;font-weight:600}
+.grande{font-size:42px;line-height:1;font-weight:620;letter-spacing:-.03em;color:var(--ui)}
+.med{font-size:26px;line-height:1.1;font-weight:620;letter-spacing:-.02em}
+.leg{color:var(--tinta2);font-size:13.5px;margin-top:5px}
+.sub{color:var(--tinta3);font-size:12.5px;margin-top:3px}
+.barra{height:9px;border-radius:5px;background:var(--risco);overflow:hidden;margin:13px 0 8px}
+.barra i{display:block;height:100%;border-radius:5px;background:var(--ui)}
+.par{display:flex;gap:14px}
+.par>div{flex:1;min-width:0}
+.bom{color:var(--bom)} .mau{color:var(--mau)} .alerta{color:var(--alerta)}
+ol.cels{margin:0;padding:0;list-style:none}
+ol.cels li{padding:9px 0;border-bottom:1px solid var(--risco);font-size:14.5px}
+ol.cels li:last-child{border-bottom:0;padding-bottom:0}
+ol.cels li:first-child{padding-top:0}
+ol.cels b{color:var(--ui);font-weight:620}
+.frase{display:flex;gap:14px;align-items:center}
+.frase svg{width:40px;height:40px;flex:0 0 auto;color:var(--ui);opacity:.9}
+.frase p{margin:0;font-size:16px;line-height:1.4;font-weight:500}
+.rodape{text-align:center;color:var(--tinta3);font-size:12px;margin-top:18px;line-height:1.7}
+.rodape button{background:none;border:0;color:var(--ui);font-size:12px;cursor:pointer;padding:4px;
+  font-family:inherit;text-decoration:underline}
+input{width:100%;padding:12px;border:1px solid var(--risco);border-radius:10px;font-size:16px;
+  background:var(--cartao);color:var(--tinta);font-family:inherit;margin-bottom:10px}
+button.ok{width:100%;padding:13px;border:0;border-radius:10px;background:var(--ui);color:#fff;
+  font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
+.erro{color:var(--mau);font-size:13.5px;margin-top:9px}
+</style>
+</head>
+<body>
+<div class="topo">
+  <svg class="bandeira" viewBox="0 0 64 64" aria-hidden="true"><clipPath id="c"><rect x="3.5" y="3.5" width="57" height="57" rx="11.5"/></clipPath><g clip-path="url(#c)"><rect x="3" y="3" width="29" height="58" fill="#fff"/><rect x="32" y="3" width="29" height="58" fill="#d21c1c"/></g><rect x="6.25" y="6.25" width="51.5" height="51.5" rx="8.75" fill="none" stroke="#0f2233" stroke-width="5.5"/></svg>
+  <div><b>SCE</b><span id="topoSub">—</span></div>
+</div>
+<div id="corpo"></div>
+<script>
+"use strict";
+var CHAVE = "sce_app_iphone";
+var A = { gist: "", gistAnalise: "", dados: null, frases: null, em: null };
+
+try { var g = localStorage.getItem(CHAVE); if (g) A = Object.assign(A, JSON.parse(g)); } catch (e) {}
+function salva() { try { localStorage.setItem(CHAVE, JSON.stringify(A)); } catch (e) {} }
+
+var $ = function (s) { return document.querySelector(s); };
+function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) {
+  return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function n1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
+function n0(v) { return Math.round(v).toLocaleString("pt-BR"); }
+function hm(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0"); }
+
+/* as mesmas sete ilustrações do computador, para o app ser reconhecível */
+var ILUS = [
+ '<circle cx="24" cy="24" r="19.5"/><circle cx="24" cy="24" r="3.2"/><path d="M24 3 L27.4 20.6 L45 24 L27.4 27.4 L24 45 L20.6 27.4 L3 24 L20.6 20.6 Z"/>',
+ '<circle cx="24" cy="24" r="8.5"/><circle cx="24" cy="24" r="14.5"/><path d="M24 2.5 V9.5 M24 38.5 V45.5 M2.5 24 H9.5 M38.5 24 H45.5 M8.8 8.8 L13.8 13.8 M34.2 34.2 L39.2 39.2 M39.2 8.8 L34.2 13.8 M13.8 34.2 L8.8 39.2"/>',
+ '<circle cx="24" cy="8.5" r="4"/><path d="M24 12.5 V41.5 M14 18.5 H34"/><path d="M8.5 28 C9.5 38.5 16 43 24 43 C32 43 38.5 38.5 39.5 28"/>',
+ '<path d="M18.5 43 L20.5 19 H27.5 L29.5 43 Z"/><path d="M19.5 19 H28.5 V12 H19.5 Z"/><path d="M17.5 12 L24 5.5 L30.5 12"/><path d="M12.5 43 H35.5"/>',
+ '<path d="M24 8.5 L11 34.5 M24 8.5 L37 34.5"/><path d="M11 34.5 A16 16 0 0 0 37 34.5"/><path d="M24 11 L32.5 38.6"/><circle cx="24" cy="8.5" r="2.4"/>',
+ '<path d="M3.5 16 Q10.5 9.5 17.5 16 T31.5 16 T45 16"/><path d="M3.5 25.5 Q10.5 19 17.5 25.5 T31.5 25.5 T45 25.5" opacity=".75"/><path d="M3.5 35 Q10.5 28.5 17.5 35 T31.5 35 T45 35" opacity=".5"/>',
+ '<circle cx="24" cy="7.5" r="3"/><path d="M22.4 10.2 L13 41 M25.6 10.2 L35 41"/><path d="M13 41 L11.5 44.5 M35 41 L36.5 44.5"/>'
+];
+var FRASES = [
+ "Hoje não precisa ser heroico. Precisa acontecer.",
+ "A página que você lê hoje é a que não vai faltar em novembro.",
+ "Constância vence intensidade. Sempre venceu.",
+ "Prático se faz com repetição deliberada, não com inspiração.",
+ "O plano só vale quando sobrevive a um dia ruim.",
+ "Quem conhece o canal não improvisa na entrada.",
+ "Cada revisão é um erro a menos no dia da prova.",
+ "Ritmo é o que resta quando a vontade acaba.",
+ "A maré não espera. O estudo de hoje também não.",
+ "Três horas feitas valem mais que oito planejadas.",
+ "Não é sobre estar pronto. É sobre estar mais perto que ontem.",
+ "Um ponto de cada vez, sempre conferido.",
+ "O que você resume hoje, você não relê em outubro.",
+ "O avanço de um ano é feito de decisões de quinze minutos."
+];
+function diaN() { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+function mod(a, n) { return ((a % n) + n) % n; }
+
+function pedeId() {
+  $("#topoSub").textContent = "primeira vez";
+  $("#corpo").innerHTML =
+    '<div class="cartao"><div class="rot">CONFIGURAR</div>' +
+    '<p class="leg" style="margin-top:0">Cole o <b>ID do gist de dados</b> do SCE. Ele fica guardado só neste aparelho.</p>' +
+    '<input id="gid" placeholder="ID do gist de dados" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(A.gist) + '">' +
+    '<input id="gan" placeholder="ID do gist da análise (opcional)" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(A.gistAnalise) + '">' +
+    '<button class="ok" id="salvar">Salvar e buscar</button><div class="erro" id="err"></div></div>';
+  $("#salvar").onclick = function () {
+    var v = ($("#gid").value || "").trim();
+    if (!/^[0-9a-f]{20,40}$/i.test(v)) { $("#err").textContent = "O ID tem só letras e números, cerca de 32 caracteres."; return; }
+    A.gist = v; A.gistAnalise = ($("#gan").value || "").trim(); salva(); busca(true);
+  };
+}
+
+function arquivo(corpo, nome) {
+  var f = corpo && corpo.files && corpo.files[nome];
+  return f ? f.content : null;
+}
+
+function busca(primeira) {
+  if (!A.gist) { pedeId(); return; }
+  $("#topoSub").textContent = "buscando…";
+  var urls = ["https://api.github.com/gists/" + encodeURIComponent(A.gist)];
+  if (A.gistAnalise) urls.push("https://api.github.com/gists/" + encodeURIComponent(A.gistAnalise));
+  Promise.all(urls.map(function (u) {
+    return fetch(u, { cache: "no-store", headers: { "Accept": "application/vnd.github+json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  })).then(function (res) {
+    var pano = arquivo(res[0], "b_panorama.json");
+    if (!pano) throw new Error("sem panorama");
+    A.dados = JSON.parse(pano);
+    A.em = new Date().toISOString();
+    if (res[1]) {
+      var fr = arquivo(res[1], "frases.json");
+      if (fr) { try { var j = JSON.parse(fr); if (j && j.lista) A.frases = j; } catch (e) {} }
+    }
+    salva(); pinta();
+  }).catch(function (e) {
+    if (A.dados) { pinta("não foi possível atualizar agora"); }
+    else if (primeira) { pedeId(); $("#err").textContent = "Não consegui ler esse gist (" + e.message + ")."; }
+    else { pinta("sem dados"); }
+  });
+}
+
+function fraseHoje() {
+  var n = diaN();
+  var g = A.frases && A.frases.lista ? A.frases.lista : [];
+  for (var i = 0; i < g.length; i++) {
+    if (g[i] && g[i].t && g[i].d === new Date().toISOString().slice(0, 10)) return g[i].t;
+  }
+  if (g.length) { var f = g[mod(n, g.length)]; if (f && f.t) return f.t; }
+  return FRASES[mod(n, FRASES.length)];
+}
+
+function pinta(aviso) {
+  var d = A.dados;
+  if (!d) { pedeId(); return; }
+  var r = d.ritmo || {};
+  var dias = d.diasAteProva;
+  var html = "";
+
+  /* 1 — o ritmo de hoje e da semana */
+  var alvo = r.alvoSemana || 0;
+  var feito = r.semana || 0;
+  var pcts = alvo ? Math.min(100, 100 * feito / alvo) : 0;
+  var falta = Math.max(0, alvo - feito);
+  var porDia = r.diasRestantesSemana > 0 ? falta / r.diasRestantesSemana : 0;
+  html += '<div class="cartao"><div class="rot">A SEMANA</div>' +
+    '<div class="grande">' + hm(feito) + '</div>' +
+    '<div class="leg">de ' + n1(alvo) + ' h' + (r.regime ? ' · ' + esc(r.regime) : '') + '</div>' +
+    '<div class="barra"><i style="width:' + pcts.toFixed(1) + '%"></i></div>' +
+    '<div class="sub">' + (falta > 0
+      ? 'faltam ' + hm(falta) + ' em ' + r.diasRestantesSemana + (r.diasRestantesSemana === 1 ? ' dia' : ' dias') +
+        ' · ' + hm(porDia) + ' por dia'
+      : 'semana cumprida') + '</div></div>';
+
+  html += '<div class="cartao"><div class="par">' +
+    '<div><div class="rot">HOJE</div><div class="med">' + hm(r.hoje || 0) + '</div>' +
+      '<div class="sub">' + (r.hDiaRegime ? 'meta ' + n1(r.hDiaRegime) + ' h' : '—') + '</div></div>' +
+    '<div><div class="rot">NO ANO</div><div class="med ' + ((r.posicaoAno || 0) >= 0 ? 'bom' : 'mau') + '">' +
+      ((r.posicaoAno || 0) >= 0 ? '+' : '−') + n1(Math.abs(r.posicaoAno || 0)) + ' h</div>' +
+      '<div class="sub">contra os regimes</div></div>' +
+    '</div></div>';
+
+  /* 2 — onde estou no roteiro */
+  var rot = (d.roteiros || []).filter(function (x) { return x.corrente; })[0] || (d.roteiros || [])[0];
+  if (rot) {
+    html += '<div class="cartao"><div class="rot">' + esc(rot.nome.toUpperCase()) + '</div>' +
+      '<div class="leg" style="margin-top:0">' + rot.feitas + ' de ' + rot.total + ' células · ' + hm(rot.horas) + ' lançadas</div>' +
+      '<div class="barra"><i style="width:' + (rot.total ? (100 * rot.feitas / rot.total).toFixed(1) : 0) + '%"></i></div>';
+    if (rot.proximas && rot.proximas.length) {
+      html += '<div class="rot" style="margin-top:14px">A SEGUIR</div><ol class="cels">';
+      for (var i = 0; i < rot.proximas.length; i++) {
+        html += '<li>' + (i === 0 ? '<b>' + esc(rot.proximas[i]) + '</b>' : esc(rot.proximas[i])) + '</li>';
+      }
+      html += '</ol>';
+    }
+    html += '</div>';
+  }
+
+  /* 3 — a frase e a contagem */
+  var ilu = ILUS[mod(diaN(), ILUS.length)];
+  html += '<div class="cartao"><div class="frase">' +
+    '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + ilu + '</svg>' +
+    '<p>' + esc(fraseHoje()) + '</p></div></div>';
+
+  html += '<div class="cartao"><div class="rot">ATÉ A PROVA</div>' +
+    '<div class="grande">' + n0(dias) + '</div>' +
+    '<div class="leg">dias para 13 NOV 2027</div>' +
+    (r.fimLeitura ? '<div class="sub">1ª passada encerra em ' + esc(dataBr(r.fimLeitura)) + '</div>' : '') +
+    '</div>';
+
+  html += '<div class="rodape">' + (aviso ? esc(aviso) + '<br>' : '') +
+    'dados de ' + esc(quando(d.geradoEm)) + '<br>' +
+    '<button id="recarregar">atualizar</button> · <button id="trocar">trocar gist</button></div>';
+
+  $("#corpo").innerHTML = html;
+  $("#topoSub").textContent = "atualizado " + quando(A.em);
+  $("#recarregar").onclick = function () { busca(false); };
+  $("#trocar").onclick = function () { pedeId(); };
+}
+
+var MES = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+function dataBr(iso) {
+  var p = String(iso).slice(0, 10).split("-");
+  return p[2] + " " + MES[+p[1] - 1] + " " + p[0];
+}
+function quando(iso) {
+  if (!iso) return "—";
+  var t = new Date(iso), ag = new Date(), m = Math.round((ag - t) / 60000);
+  if (m < 2) return "agora";
+  if (m < 60) return "há " + m + " min";
+  var h = Math.round(m / 60);
+  if (h < 24) return "há " + h + (h === 1 ? " hora" : " horas");
+  var dd = Math.round(h / 24);
+  return "há " + dd + (dd === 1 ? " dia" : " dias");
+}
+
+/* abre com o que estiver guardado — o app serve sem rede — e busca atrás */
+if (A.dados) { pinta(); busca(false); } else { busca(true); }
+</script>
+</body>
+</html>
