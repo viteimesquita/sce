@@ -35,21 +35,24 @@
 html,body{margin:0;background:var(--fundo);color:var(--tinta);
   font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
-body{padding:max(14px,env(safe-area-inset-top)) 14px calc(26px + env(safe-area-inset-bottom))}
-/* A faixa da barra de status. Com apple-mobile-web-app-status-bar-style
-   black-translucent a página ocupa a tela inteira, e o iOS desfoca o que
-   rola por baixo do relógio — os cartões apareciam lavados lá em cima.
-   Uma banda OPACA na cor do fundo resolve: o conteúdo some atrás dela em
-   vez de borrar. Usa a variável do tema, então serve no claro e no escuro. */
-body::before{
-  content:"";position:fixed;top:0;left:0;right:0;
-  height:env(safe-area-inset-top);background:var(--fundo);
-  z-index:10;pointer-events:none;
+body{padding:0 14px calc(26px + env(safe-area-inset-bottom))}
+/* O iOS desfoca o que rola sob a barra de status, e esse efeito é do
+   sistema: vem POR CIMA do conteúdo, então uma banda de CSS não o detém
+   — foi a minha primeira tentativa, e não resolveu. O que resolve é o
+   cabeçalho não passar por ali: fixo no topo, o que fica sob o relógio é
+   sempre a mesma cor chapada, e cor chapada desfocada continua igual. */
+.topofixo{
+  position:sticky;top:0;z-index:9;background:var(--fundo);
+  padding:max(14px,env(safe-area-inset-top)) 0 10px;margin-bottom:14px;
 }
-.topo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
-.bandeira{width:26px;height:26px;flex:0 0 auto}
-.topo b{font-size:15px;font-weight:650;letter-spacing:-.01em}
-.topo span{color:var(--tinta3);font-size:12px;display:block;font-weight:400}
+.topo{display:flex;align-items:center;gap:12px}
+.bandeira{width:34px;height:34px;flex:0 0 auto}
+.topo b{font-size:19px;font-weight:650;letter-spacing:-.015em}
+.topo span{color:var(--tinta3);font-size:13px;display:block;font-weight:400;margin-top:1px}
+.abas{display:flex;gap:8px;margin-top:13px}
+.abas button{flex:1;padding:10px 6px;border:1px solid var(--risco);border-radius:10px;
+  background:none;color:var(--tinta2);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.abas button[aria-selected="true"]{background:var(--ui-fraco);color:var(--ui);border-color:var(--ui)}
 .cartao{background:var(--cartao);border:1px solid var(--risco);border-radius:14px;padding:16px;margin-bottom:12px}
 .rot{color:var(--tinta3);font-size:12.5px;letter-spacing:.02em;margin-bottom:9px;font-weight:600}
 .grande{font-size:42px;line-height:1;font-weight:620;letter-spacing:-.03em;color:var(--ui)}
@@ -106,6 +109,7 @@ button.lanc{width:100%;padding:14px;border:0;border-radius:12px;background:var(-
 </style>
 </head>
 <body>
+<div class="topofixo">
 <div class="topo">
   <svg class="bandeira" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <clipPath id="c"><rect x="3.5" y="3.5" width="57" height="57" rx="15"/></clipPath>
@@ -116,6 +120,11 @@ button.lanc{width:100%;padding:14px;border:0;border-radius:12px;background:var(-
       </g>
     </svg>
   <div><b>SCE</b><span id="topoSub">—</span></div>
+</div>
+<div class="abas" id="abas" hidden>
+  <button type="button" data-m="painel" aria-selected="true">Painel</button>
+  <button type="button" data-m="form" aria-selected="false">Registro</button>
+</div>
 </div>
 <div id="corpo"></div>
 <script>
@@ -155,6 +164,7 @@ function hm(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + "h" + S
 /* as mesmas sete ilustrações do computador, para o app ser reconhecível */
 
 function pedeId() {
+  if ($("#abas")) $("#abas").hidden = true;
   $("#topoSub").textContent = "primeira vez";
   $("#corpo").innerHTML =
     '<div class="cartao"><div class="rot">CONFIGURAR</div>' +
@@ -217,6 +227,22 @@ function busca(primeira) {
    ================================================================== */
 var MODO = "painel";
 
+/* As abas ficam no cabeçalho fixo, e não no fim da rolagem: lançar uma
+   sessão é a ação mais frequente do app, e não deve custar rolar sete
+   cartões para chegar nela. */
+function vaiPara(m) {
+  MODO = m;
+  var bs = document.querySelectorAll("#abas button");
+  for (var i = 0; i < bs.length; i++) {
+    bs[i].setAttribute("aria-selected", bs[i].getAttribute("data-m") === m ? "true" : "false");
+  }
+  if (m === "form") abreForm(); else pinta();
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest("#abas button") : null;
+  if (b) vaiPara(b.getAttribute("data-m"));
+});
+
 function uid() {
   return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
@@ -249,6 +275,7 @@ function opcoes(lista, val) {
 }
 
 function abreForm() {
+  if ($("#abas")) $("#abas").hidden = false;
   var d = A.dados;
   if (!d || !d.formulario) { alert("Envie o panorama pelo computador antes: a tela precisa das listas."); return; }
   MODO = "form";
@@ -283,7 +310,7 @@ function abreForm() {
 
   $("#fIni").oninput = $("#fFim").oninput = mostraDur;
   $("#fAtiv").onchange = $("#fRef").onchange = camposEsp;
-  $("#fVoltar").onclick = function () { MODO = "painel"; pinta(); };
+  $("#fVoltar").onclick = function () { vaiPara("painel"); };
   $("#fSalvar").onclick = salvaLanc;
   camposEsp();
 }
@@ -439,8 +466,7 @@ function salvaLanc() {
   }
   A.pendentes.push(reg);
   salva();
-  MODO = "painel";
-  pinta();
+  vaiPara("painel");
   enviaPendentes(false);
 }
 
@@ -484,6 +510,8 @@ async function enviaPendentes(avisar) {
    publicado, que está num repositório público. */
 function abreAjustes() {
   MODO = "ajustes";
+  var bs = document.querySelectorAll("#abas button");
+  for (var i = 0; i < bs.length; i++) bs[i].setAttribute("aria-selected", "false");
   $("#topoSub").textContent = "ajustes";
   $("#corpo").innerHTML =
     '<div class="cartao">' +
@@ -522,19 +550,19 @@ function abreAjustes() {
       $("#aErr").textContent = "Caixa alcançada, com permissão de escrita.";
     } catch (e) { $("#aErr").textContent = "Não foi possível alcançar o GitHub."; }
   };
-  $("#aVoltar").onclick = function () { MODO = "painel"; pinta(); };
+  $("#aVoltar").onclick = function () { vaiPara("painel"); };
 }
 
 function pinta(aviso) {
   var d = A.dados;
   if (!d) { pedeId(); return; }
+  if ($("#abas")) $("#abas").hidden = false;
   var r = d.ritmo || {};
   var dias = d.diasAteProva;
   var html = "";
 
-  /* o botão de lançar abre a tela do formulário; a fila local avisa o que
-     ainda não subiu, para nenhum lançamento sumir em silêncio */
-  html += '<button class="lanc" id="btnLanc">+ Lançar sessão</button>';
+  /* a fila local avisa o que ainda não subiu, para nenhum lançamento
+     sumir em silêncio */
   if (A.pendentes.length) {
     html += '<div class="fila">' + n0(A.pendentes.length) +
       (A.pendentes.length === 1 ? ' lançamento aguardando envio' : ' lançamentos aguardando envio') +
@@ -660,7 +688,6 @@ function pinta(aviso) {
 
   $("#corpo").innerHTML = html;
   $("#topoSub").textContent = "atualizado " + quando(A.em);
-  if ($("#btnLanc")) $("#btnLanc").onclick = abreForm;
   if ($("#btnEnviar")) $("#btnEnviar").onclick = function () { enviaPendentes(true); };
   if ($("#ajustes")) $("#ajustes").onclick = abreAjustes;
   $("#recarregar").onclick = function () { busca(false); };
