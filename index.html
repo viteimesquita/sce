@@ -7,9 +7,10 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGNsaXBQYXRoIGlkPSJjIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjU3IiBoZWlnaHQ9IjU3IiByeD0iMTUiLz48L2NsaXBQYXRoPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE4IiBmaWxsPSIjMGYyMjMzIi8+PGcgY2xpcC1wYXRoPSJ1cmwoI2MpIj48cmVjdCB4PSIzLjUiIHk9IjMuNSIgd2lkdGg9IjI4LjUiIGhlaWdodD0iNTciIGZpbGw9IiNmZmZmZmYiLz48cmVjdCB4PSIzMiIgeT0iMy41IiB3aWR0aD0iMjguNSIgaGVpZ2h0PSI1NyIgZmlsbD0iI2QyMWMxYyIvPjwvZz48L3N2Zz4=">
 <!-- O iOS não aceita data: URI aqui: a documentação da Apple só prevê
      caminho de arquivo, e um data: URI faz o iPhone inventar o ícone.
-     O PNG vai ao lado desta página, com o nome que o iOS procura
-     sozinho mesmo sem a tag. -->
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+     O PNG vai ao lado desta página. O nome mudou para icone-sce.png
+     de propósito: o iOS guarda o ícone pelo endereço, e com o nome
+     antigo ele continuaria servindo a versão com moldura. -->
+<link rel="apple-touch-icon" sizes="180x180" href="icone-sce.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SCE">
@@ -88,6 +89,20 @@ input{width:100%;padding:12px;border:1px solid var(--risco);border-radius:10px;f
 button.ok{width:100%;padding:13px;border:0;border-radius:10px;background:var(--ui);color:#fff;
   font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
 .erro{color:var(--mau);font-size:13.5px;margin-top:9px}
+.cmp{margin-top:12px}
+.cmp label{display:block;color:var(--tinta2);font-size:13px;margin-bottom:5px}
+.cmp label .sub{display:inline;margin:0}
+.cmp input,.cmp select,.cmp textarea{width:100%;padding:11px 12px;border:1px solid var(--risco);
+  border-radius:10px;background:var(--cartao);color:var(--tinta);font:inherit;font-size:16px}
+.cmp textarea{resize:vertical}
+.par .cmp{flex:1;min-width:0}
+.chk{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14.5px;color:var(--tinta)}
+.chk input{width:20px;height:20px;flex:0 0 auto}
+button.ok.vazio{background:none;color:var(--ui);border:1px solid var(--risco);margin-top:9px}
+.fila{background:var(--ui-fraco);border:1px solid var(--risco);border-radius:12px;
+  padding:11px 13px;margin-bottom:12px;font-size:13.5px;color:var(--tinta2)}
+button.lanc{width:100%;padding:14px;border:0;border-radius:12px;background:var(--ui);color:#fff;
+  font-size:16px;font-weight:650;font-family:inherit;cursor:pointer;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -106,7 +121,7 @@ button.ok{width:100%;padding:13px;border:0;border-radius:10px;background:var(--u
 <script>
 "use strict";
 var CHAVE = "sce_app_iphone";
-var A = { gist: "", dados: null, em: null };
+var A = { gist: "", caixa: "", tok: "", dados: null, em: null, pendentes: [] };
 
 try { var g = localStorage.getItem(CHAVE); if (g) A = Object.assign(A, JSON.parse(g)); } catch (e) {}
 function salva() { try { localStorage.setItem(CHAVE, JSON.stringify(A)); } catch (e) {} }
@@ -120,8 +135,14 @@ function salva() { try { localStorage.setItem(CHAVE, JSON.stringify(A)); } catch
    servidor, então o ID não entra em log nenhum do GitHub. E fica no atalho
    dele, não no index.html, que está num repositório público. */
 (function () {
-  var m = (location.hash || "").match(/g=([0-9a-f]{20,40})/i);
-  if (m && m[1] !== A.gist) { A.gist = m[1]; salva(); }
+  var h = location.hash || "", mudou = false;
+  var g = h.match(/g=([0-9a-f]{20,40})/i);
+  if (g && g[1] !== A.gist) { A.gist = g[1]; mudou = true; }
+  var c = h.match(/c=([0-9a-f]{20,40})/i);
+  if (c && c[1] !== A.caixa) { A.caixa = c[1]; mudou = true; }
+  /* o TOKEN nunca vem pelo endereço: endereço aparece em captura de tela e
+     fica guardado no atalho da Tela de Início. Ele é digitado uma vez. */
+  if (mudou) salva();
 })();
 
 var $ = function (s) { return document.querySelector(s); };
@@ -168,6 +189,8 @@ function busca(primeira) {
     A.dados = JSON.parse(pano);
     A.em = new Date().toISOString();
     salva(); pinta();
+    /* a fila local sobe sozinha assim que houver rede */
+    if (A.pendentes.length) enviaPendentes(false);
   }).catch(function (e) {
     if (A.dados) { pinta("não foi possível atualizar agora"); }
     else if (primeira) {
@@ -180,12 +203,343 @@ function busca(primeira) {
   });
 }
 
+
+/* ==================================================================
+   LANÇAMENTO PELO CELULAR
+   ------------------------------------------------------------------
+   O formulário NÃO conhece as regras do sistema: ele as recebe prontas
+   em d.formulario, vindas do SCE. Se uma regra mudar lá, este arquivo
+   obedece à nova no envio seguinte, sem precisar ser reescrito.
+
+   Nada é escrito no gist de dados. Os lançamentos vão para uma caixa
+   de entrada separada, em outra conta, e o computador é quem decide o
+   que entra no registro.
+   ================================================================== */
+var MODO = "painel";
+
+function uid() {
+  return "a" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+function hojeIso() {
+  var d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function duracao(ini, fim) {
+  var a = /^(\d{2}):(\d{2})$/.exec(ini || ""), b = /^(\d{2}):(\d{2})$/.exec(fim || "");
+  if (!a || !b) return 0;
+  var m = (+b[1]*60 + +b[2]) - (+a[1]*60 + +a[2]);
+  if (m < 0) m += 1440;                 /* sessão que atravessa a meia-noite */
+  return +(m / 60).toFixed(4);
+}
+var ativDe = function (nome) {
+  var L = ((A.dados && A.dados.formulario && A.dados.formulario.ativs) || []);
+  for (var i = 0; i < L.length; i++) if (L[i].nome === nome) return L[i];
+  return null;
+};
+var refDe = function (id) {
+  var L = ((A.dados && A.dados.refs) || []);
+  for (var i = 0; i < L.length; i++) if (+L[i].id === +id) return L[i];
+  return null;
+};
+
+function opcoes(lista, val) {
+  return lista.map(function (o) {
+    return '<option value="' + esc(o.v) + '"' + (String(o.v) === String(val) ? ' selected' : '') + '>' + esc(o.t) + '</option>';
+  }).join("");
+}
+
+function abreForm() {
+  var d = A.dados;
+  if (!d || !d.formulario) { alert("Envie o panorama pelo computador antes: a tela precisa das listas."); return; }
+  MODO = "form";
+  var f = d.formulario;
+  var areas = (d.areas || []).map(function (a) { return { v: a.area, t: a.nome }; });
+  var refs = [{ v: "", t: "— sem referência —" }].concat((d.refs || []).map(function (r) {
+    return { v: r.id, t: r.num + ". " + r.titulo };
+  }));
+  var ativs = f.ativs.map(function (a) { return { v: a.nome, t: a.nome }; });
+
+  $("#topoSub").textContent = "novo lançamento";
+  $("#corpo").innerHTML =
+    '<div class="cartao">' +
+      '<div class="cmp"><label>Data</label><input type="date" id="fData" value="' + hojeIso() + '"></div>' +
+      '<div class="par">' +
+        '<div class="cmp"><label>Início</label><input type="time" id="fIni"></div>' +
+        '<div class="cmp"><label>Fim</label><input type="time" id="fFim"></div>' +
+      '</div>' +
+      '<div class="sub" id="fDur">duração —</div>' +
+      '<div class="cmp"><label>Área</label><select id="fArea">' + opcoes(areas, "") + '</select></div>' +
+      '<div class="cmp"><label>Atividade</label><select id="fAtiv">' + opcoes(ativs, "") + '</select></div>' +
+      '<div class="cmp"><label>Referência</label><select id="fRef">' + opcoes(refs, "") + '</select></div>' +
+      '<div id="fEsp"></div>' +
+      '<div id="fMarc"></div>' +
+      '<div id="fRot"></div>' +
+      '<div id="fSec"></div>' +
+      '<div class="cmp"><label>Observações</label><textarea id="fObs" rows="3"></textarea></div>' +
+      '<button class="ok" id="fSalvar">Lançar</button>' +
+      '<button class="ok vazio" id="fVoltar">Cancelar</button>' +
+      '<div class="erro" id="fErr"></div>' +
+    '</div>';
+
+  $("#fIni").oninput = $("#fFim").oninput = mostraDur;
+  $("#fAtiv").onchange = $("#fRef").onchange = camposEsp;
+  $("#fVoltar").onclick = function () { MODO = "painel"; pinta(); };
+  $("#fSalvar").onclick = salvaLanc;
+  camposEsp();
+}
+
+function mostraDur() {
+  var h = duracao($("#fIni").value, $("#fFim").value);
+  $("#fDur").textContent = h ? "duração " + hm(h) : "duração —";
+}
+
+/* os campos que dependem da atividade e da referência: as regras vêm do
+   SCE em d.formulario, não estão escritas aqui */
+function camposEsp() {
+  var a = ativDe($("#fAtiv").value), r = refDe($("#fRef").value);
+  var f = A.dados.formulario;
+  var h = "";
+  if (a) {
+    if (a.campo === "pags") {
+      var cabe = !(r && !r.medida) && !(a.avanco && !r);
+      if (cabe) h += '<div class="cmp"><label>Páginas' + (a.avanco ? "" : " revisadas") + '</label><input type="number" inputmode="numeric" min="0" id="fPags" value="0"></div>';
+    } else if (a.campo === "flash") {
+      h += '<div class="cmp"><label>Cards criados</label><input type="number" inputmode="numeric" min="0" id="fFlash" value="0"></div>';
+    } else if (a.campo === "cards") {
+      h += '<div class="cmp"><label>Cards revisados</label><input type="number" inputmode="numeric" min="0" id="fCards" value="0"></div>' +
+           '<div class="cmp"><label>Ritmo <span class="sub">s/card, opcional</span></label><input type="text" inputmode="decimal" id="fRitmo" placeholder="47,22"></div>';
+    } else if (a.campo === "quest") {
+      h += '<div class="par">' +
+           '<div class="cmp"><label>Questões feitas</label><input type="number" inputmode="numeric" min="0" id="fQf" value="0"></div>' +
+           '<div class="cmp"><label>Certas</label><input type="number" inputmode="numeric" min="0" id="fQc" value="0"></div></div>' +
+           '<div class="cmp"><label>Minutos em correção <span class="sub">do total</span></label><input type="number" inputmode="numeric" min="0" id="fMinC" value="0"></div>';
+      if (a.banco) {
+        h += '<div class="cmp"><label>Banco</label><select id="fBanco">' +
+             opcoes(f.bancos.map(function (b) { return { v: b.cod, t: b.nome }; }), "bp") + '</select></div>';
+      }
+    }
+  }
+  $("#fEsp").innerHTML = h;
+
+  /* marcadores */
+  var m = "";
+  if (a && a.resumo) {
+    m += '<label class="chk"><input type="checkbox" id="fResumo"> com elaboração de resumo</label>';
+    if (r && r.partes && r.partes.length) {
+      m += '<div class="cmp"><label>Partes resumidas</label><div id="fPartes">' +
+        r.partes.map(function (p, i) {
+          return '<label class="chk"><input type="checkbox" class="pt" value="' + esc(p) + '"> ' + esc(p) + '</label>';
+        }).join("") + '</div></div>';
+    }
+  }
+  if (a && a.flashcards) {
+    m += '<label class="chk"><input type="checkbox" id="fFc"> com elaboração de flashcards</label>' +
+         '<div class="cmp" id="fFcNbox" style="display:none"><label>Cards criados</label><input type="number" inputmode="numeric" min="0" id="fFcN" value="0"></div>';
+  }
+  $("#fMarc").innerHTML = m;
+  if ($("#fFc")) $("#fFc").onchange = function () { $("#fFcNbox").style.display = this.checked ? "" : "none"; };
+
+  /* roteiro */
+  var rots = (A.dados.roteiros || []).filter(function (x) { return x.ciclos && x.ciclos.length; });
+  if (rots.length) {
+    $("#fRot").innerHTML = '<div class="cmp"><label>Roteiro do mentor <span class="sub">opcional</span></label>' +
+      '<select id="fRotR">' + opcoes([{ v: "", t: "— nenhum —" }].concat(rots.map(function (x) {
+        return { v: x.id, t: x.nome }; })), "") + '</select></div>' +
+      '<div id="fRotCels"></div>';
+    $("#fRotR").onchange = celsRot;
+    celsRot();
+  } else $("#fRot").innerHTML = "";
+
+  /* referências secundárias */
+  var max = (f.maxRefsSec || 5);
+  $("#fSec").innerHTML = '<label class="chk"><input type="checkbox" id="fSecOn"> associar outras referências</label>' +
+    '<div id="fSecBox" style="display:none"></div>';
+  $("#fSecOn").onchange = function () {
+    $("#fSecBox").style.display = this.checked ? "" : "none";
+    if (this.checked && !$("#fSecBox").children.length) addSec();
+  };
+}
+
+function celsRot() {
+  var id = $("#fRotR").value;
+  var rot = (A.dados.roteiros || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  if (!rot) { $("#fRotCels").innerHTML = ""; return; }
+  var ps = [], cs = [];
+  for (var i = 1; i <= (rot.passadas || 1); i++) ps.push({ v: i, t: i + "ª passada" });
+  rot.ciclos.forEach(function (c) { cs.push({ v: c.n, t: "Ciclo " + c.n }); });
+  $("#fRotCels").innerHTML = '<div class="par">' +
+    '<div class="cmp"><label>Passada</label><select id="fRotP">' + opcoes(ps, 1) + '</select></div>' +
+    '<div class="cmp"><label>Ciclo</label><select id="fRotC">' + opcoes(cs, cs[0] && cs[0].v) + '</select></div></div>' +
+    '<div class="cmp"><label>Círculo</label><select id="fRotK"></select></div>';
+  $("#fRotC").onchange = circulos;
+  circulos();
+}
+function circulos() {
+  var rot = (A.dados.roteiros || []).filter(function (x) { return String(x.id) === String($("#fRotR").value); })[0];
+  if (!rot) return;
+  var n = +$("#fRotC").value;
+  var c = rot.ciclos.filter(function (x) { return +x.n === n; })[0];
+  $("#fRotK").innerHTML = opcoes(((c && c.circulos) || []).map(function (k) { return { v: k, t: k }; }), "");
+}
+
+function addSec() {
+  var max = (A.dados.formulario.maxRefsSec || 5);
+  var box = $("#fSecBox");
+  if (box.querySelectorAll("select").length >= max) return;
+  var refs = [{ v: "", t: "— escolher —" }].concat((A.dados.refs || []).map(function (r) {
+    return { v: r.id, t: r.num + ". " + r.titulo }; }));
+  var div = document.createElement("div");
+  div.className = "cmp";
+  div.innerHTML = '<select class="sec1">' + opcoes(refs, "") + '</select>';
+  box.appendChild(div);
+  if (!$("#fSecMais")) {
+    var b = document.createElement("button");
+    b.className = "ok vazio"; b.id = "fSecMais"; b.textContent = "+ outra referência";
+    b.onclick = function (e) { e.preventDefault(); addSec(); };
+    box.appendChild(b);
+  } else box.appendChild($("#fSecMais"));
+}
+
+function salvaLanc() {
+  var a = ativDe($("#fAtiv").value);
+  var dur = duracao($("#fIni").value, $("#fFim").value);
+  var err = $("#fErr");
+  if (!a) { err.textContent = "Escolha a atividade."; return; }
+  if (!dur) { err.textContent = "Preencha início e fim."; return; }
+  var v = function (id) { return $(id) ? +$(id).value || 0 : 0; };
+  var reg = {
+    aid: uid(), em: new Date().toISOString(),
+    data: $("#fData").value, ini: $("#fIni").value, fim: $("#fFim").value, dur: dur,
+    areaN: +$("#fArea").value, ativ: a.nome,
+    refId: $("#fRef").value ? +$("#fRef").value : undefined,
+    pags: v("#fPags"), cards: v("#fCards"),
+    flash: $("#fFc") && $("#fFc").checked ? v("#fFcN") : v("#fFlash"),
+    fcards: $("#fFc") && $("#fFc").checked ? true : undefined,
+    qFeitas: v("#fQf"), qCertas: v("#fQc"), minCorr: v("#fMinC"),
+    banco: $("#fBanco") ? $("#fBanco").value : undefined,
+    resumo: $("#fResumo") && $("#fResumo").checked ? true : undefined,
+    obs: ($("#fObs").value || "").trim()
+  };
+  var ri = $("#fRitmo") ? ($("#fRitmo").value || "").replace(",", ".") : "";
+  if (ri && +ri > 0) reg.ritmo = +ri;
+  if ($("#fPartes")) {
+    var pts = [].slice.call($("#fPartes").querySelectorAll(".pt:checked")).map(function (x) { return x.value; });
+    if (pts.length) reg.resumoPartes = pts;
+  }
+  if ($("#fRotR") && $("#fRotR").value && $("#fRotK") && $("#fRotK").value) {
+    reg.rot = { r: $("#fRotR").value, p: +$("#fRotP").value, c: +$("#fRotC").value, k: $("#fRotK").value };
+  }
+  if ($("#fSecOn") && $("#fSecOn").checked) {
+    var vs = [];
+    [].slice.call($("#fSecBox").querySelectorAll(".sec1")).forEach(function (sel) {
+      var n = +sel.value;
+      if (n && vs.indexOf(n) < 0) vs.push(n);
+    });
+    if (vs.length) reg.refsSec = vs;
+  }
+  A.pendentes.push(reg);
+  salva();
+  MODO = "painel";
+  pinta();
+  enviaPendentes(false);
+}
+
+/* Envia a fila local para a caixa de entrada. Lê o que já está lá e
+   acrescenta: nunca substitui, porque pode haver lançamento de outra
+   sessão ainda não importado. Poda o que passou de 45 dias, que o
+   computador já consumiu havia muito. */
+async function enviaPendentes(avisar) {
+  if (!A.pendentes.length) return true;
+  if (!A.caixa || !A.tok) { if (avisar) alert("Configure a caixa de entrada e o token em Ajustes."); return false; }
+  var url = "https://api.github.com/gists/" + encodeURIComponent(A.caixa);
+  var cab = { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+              "Authorization": "Bearer " + A.tok };
+  try {
+    var r = await fetch(url, { headers: cab, cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    var g = await r.json();
+    var f = (g.files || {})["c_lancamentos_app.json"];
+    var fila = [];
+    if (f) { try { fila = (JSON.parse(f.content) || {}).fila || []; } catch (e) { fila = []; } }
+    var tem = {};
+    fila.forEach(function (x) { if (x && x.aid) tem[x.aid] = 1; });
+    A.pendentes.forEach(function (x) { if (!tem[x.aid]) fila.push(x); });
+    var corte = new Date(Date.now() - 45 * 864e5).toISOString();
+    fila = fila.filter(function (x) { return !x.em || x.em >= corte; });
+    var put = await fetch(url, { method: "PATCH", headers: cab,
+      body: JSON.stringify({ files: { "c_lancamentos_app.json": { content: JSON.stringify({ fila: fila }) } } }) });
+    if (!put.ok) throw new Error(put.status);
+    A.pendentes = [];
+    salva();
+    if (MODO === "painel") pinta();
+    return true;
+  } catch (e) {
+    if (avisar) alert("Não foi possível enviar agora (" + e.message + "). Os lançamentos ficam guardados e vão na próxima vez.");
+    return false;
+  }
+}
+
+/* Ajustes: o token mora SÓ aqui, no armazenamento do aparelho. Nunca no
+   endereço do atalho, que aparece em captura de tela, e nunca no arquivo
+   publicado, que está num repositório público. */
+function abreAjustes() {
+  MODO = "ajustes";
+  $("#topoSub").textContent = "ajustes";
+  $("#corpo").innerHTML =
+    '<div class="cartao">' +
+      '<div class="cmp"><label>ID do gist de dados <span class="sub">leitura</span></label>' +
+      '<input id="aG" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(A.gist) + '"></div>' +
+      '<div class="cmp"><label>ID da caixa de entrada <span class="sub">onde os lançamentos são postados</span></label>' +
+      '<input id="aC" autocapitalize="off" autocorrect="off" spellcheck="false" value="' + esc(A.caixa) + '"></div>' +
+      '<div class="cmp"><label>Token do GitHub <span class="sub">conta da caixa, escopo gist</span></label>' +
+      '<input id="aT" type="password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="' +
+      (A.tok ? "guardado neste aparelho" : "cole o token") + '"></div>' +
+      '<button class="ok" id="aSalvar">Salvar</button>' +
+      '<button class="ok vazio" id="aTestar">Testar envio</button>' +
+      '<button class="ok vazio" id="aVoltar">Voltar</button>' +
+      '<div class="erro" id="aErr"></div>' +
+      '<p class="sub" style="margin-top:14px">O token fica só neste aparelho. Ele alcança apenas os gists da conta da caixa de entrada — não alcança o gist de dados, que está em outra conta.</p>' +
+    '</div>';
+  $("#aSalvar").onclick = function () {
+    A.gist = ($("#aG").value || "").trim();
+    A.caixa = ($("#aC").value || "").trim();
+    var t = ($("#aT").value || "").trim();
+    if (t) A.tok = t;
+    salva();
+    $("#aErr").style.color = "var(--bom)";
+    $("#aErr").textContent = "Guardado.";
+  };
+  $("#aTestar").onclick = async function () {
+    $("#aErr").style.color = ""; $("#aErr").textContent = "testando…";
+    if (!A.caixa || !A.tok) { $("#aErr").textContent = "Falta o ID da caixa ou o token."; return; }
+    try {
+      var r = await fetch("https://api.github.com/gists/" + encodeURIComponent(A.caixa),
+        { headers: { "Accept": "application/vnd.github+json", "Authorization": "Bearer " + A.tok }, cache: "no-store" });
+      if (!r.ok) { $("#aErr").textContent = "O GitHub recusou (" + r.status + ")."; return; }
+      var g = await r.json();
+      if (!(g.files || {})["c_lancamentos_app.json"]) { $("#aErr").textContent = "A caixa não tem c_lancamentos_app.json."; return; }
+      $("#aErr").style.color = "var(--bom)";
+      $("#aErr").textContent = "Caixa alcançada, com permissão de escrita.";
+    } catch (e) { $("#aErr").textContent = "Não foi possível alcançar o GitHub."; }
+  };
+  $("#aVoltar").onclick = function () { MODO = "painel"; pinta(); };
+}
+
 function pinta(aviso) {
   var d = A.dados;
   if (!d) { pedeId(); return; }
   var r = d.ritmo || {};
   var dias = d.diasAteProva;
   var html = "";
+
+  /* o botão de lançar abre a tela do formulário; a fila local avisa o que
+     ainda não subiu, para nenhum lançamento sumir em silêncio */
+  html += '<button class="lanc" id="btnLanc">+ Lançar sessão</button>';
+  if (A.pendentes.length) {
+    html += '<div class="fila">' + n0(A.pendentes.length) +
+      (A.pendentes.length === 1 ? ' lançamento aguardando envio' : ' lançamentos aguardando envio') +
+      ' · <button id="btnEnviar" style="background:none;border:0;color:var(--ui);font:inherit;cursor:pointer;padding:0;text-decoration:underline">enviar agora</button></div>';
+  }
 
   /* 1 — boas-vindas: saudação, data, quanto falta e se o plano fecha.
      Substituiu a frase do dia E o cartão "ATÉ A PROVA", que mostrava os
@@ -302,12 +656,15 @@ function pinta(aviso) {
 
   html += '<div class="rodape">' + (aviso ? esc(aviso) + '<br>' : '') +
     'dados de ' + esc(quando(d.geradoEm)) + '<br>' +
-    '<button id="recarregar">atualizar</button> · <button id="trocar">trocar gist</button></div>';
+    '<button id="recarregar">atualizar</button> · <button id="ajustes">ajustes</button></div>';
 
   $("#corpo").innerHTML = html;
   $("#topoSub").textContent = "atualizado " + quando(A.em);
+  if ($("#btnLanc")) $("#btnLanc").onclick = abreForm;
+  if ($("#btnEnviar")) $("#btnEnviar").onclick = function () { enviaPendentes(true); };
+  if ($("#ajustes")) $("#ajustes").onclick = abreAjustes;
   $("#recarregar").onclick = function () { busca(false); };
-  $("#trocar").onclick = function () { pedeId(); };
+
 }
 
 var MES = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
