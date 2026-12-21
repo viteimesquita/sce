@@ -352,12 +352,16 @@ function camposEsp() {
   var m = "";
   if (a && a.resumo) {
     m += '<label class="chk"><input type="checkbox" id="fResumo"> com elaboração de resumo</label>';
-    if (r && r.partes && r.partes.length) {
-      m += '<div class="cmp"><label>Partes resumidas</label><div id="fPartes">' +
-        r.partes.map(function (p, i) {
-          return '<label class="chk"><input type="checkbox" class="pt" value="' + esc(p) + '"> ' + esc(p) + '</label>';
-        }).join("") + '</div></div>';
-    }
+  }
+  /* Os capítulos deixaram de ser exclusivos do resumo, como no computador:
+     basta a referência ter lista declarada e eles aparecem em qualquer
+     atividade. O capítulo é cobertura — diz o que ele viu — e não mexe no
+     avanço, que continua vindo das páginas. */
+  if (r && r.partes && r.partes.length) {
+    m += '<div class="cmp"><label>Capítulos desta sessão <span class="sub">pode marcar mais de um</span></label><div id="fPartes">' +
+      r.partes.map(function (p) {
+        return '<label class="chk"><input type="checkbox" class="pt" value="' + esc(p) + '"> ' + esc(p) + '</label>';
+      }).join("") + '</div></div>';
   }
   if (a && a.flashcards) {
     m += '<label class="chk"><input type="checkbox" id="fFc"> com elaboração de flashcards</label>' +
@@ -433,6 +437,12 @@ function salvaLanc() {
   var err = $("#fErr");
   if (!a) { err.textContent = "Escolha a atividade."; return; }
   if (!dur) { err.textContent = "Preencha início e fim."; return; }
+  /* resumo sem capítulo nasce órfão e não conta para nada — o computador
+     recusa desde sempre, e o celular passa a recusar igual */
+  if ($("#fResumo") && $("#fResumo").checked && $("#fPartes")
+      && !$("#fPartes").querySelectorAll(".pt:checked").length) {
+    err.textContent = "Escolha o capítulo resumido nesta sessão."; return;
+  }
   var v = function (id) { return $(id) ? +$(id).value || 0 : 0; };
   var reg = {
     aid: uid(), em: new Date().toISOString(),
