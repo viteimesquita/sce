@@ -98,6 +98,17 @@ button.ok{width:100%;padding:13px;border:0;border-radius:10px;background:var(--u
 .cmp input,.cmp select,.cmp textarea{width:100%;padding:11px 12px;border:1px solid var(--risco);
   border-radius:10px;background:var(--cartao);color:var(--tinta);font:inherit;font-size:16px}
 .cmp textarea{resize:vertical}
+.filaL{margin-top:7px}
+.filaI{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--risco)}
+.filaI .sub{margin:0;white-space:nowrap}
+/* No iPhone os controles nativos de data e hora têm largura intrínseca
+   própria e ignoram o width:100% do contêiner: os quadros passavam da
+   margem direita do cartão. Tirar a aparência nativa devolve o controle
+   ao layout, sem perder o seletor do sistema ao tocar. */
+.cmp input[type="date"],.cmp input[type="time"]{
+  -webkit-appearance:none;appearance:none;
+  min-width:0;max-width:100%;display:block;text-align:left;
+}
 .par .cmp{flex:1;min-width:0}
 .chk{display:flex;align-items:center;gap:9px;margin-top:12px;font-size:14.5px;color:var(--tinta)}
 .chk input{width:20px;height:20px;flex:0 0 auto}
@@ -160,6 +171,11 @@ function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function 
 function n1(v) { return (Math.round(v * 10) / 10).toFixed(1).replace(".", ","); }
 function n0(v) { return Math.round(v).toLocaleString("pt-BR"); }
 function hm(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0"); }
+var MES_C = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+function diaMes(iso) {
+  var p = String(iso || "").split("-");
+  return p.length === 3 ? p[2] + " " + MES_C[+p[1] - 1] : String(iso || "");
+}
 
 /* as mesmas sete ilustrações do computador, para o app ser reconhecível */
 
@@ -281,9 +297,17 @@ function abreForm() {
   MODO = "form";
   var f = d.formulario;
   var areas = (d.areas || []).map(function (a) { return { v: a.area, t: a.nome }; });
-  var refs = [{ v: "", t: "— sem referência —" }].concat((d.refs || []).map(function (r) {
-    return { v: r.id, t: r.num + ". " + r.titulo };
-  }));
+  /* As referências seguem a área escolhida, como no computador. Antes a
+     lista vinha inteira e ele tinha de achar a referência entre as 90, o
+     que no celular é pior ainda. A regra é a mesma do SCE: filtra pela
+     área, ordena pelo número e mantém a escolha se ela continuar na lista. */
+  var refsDaArea = function (area) {
+    return [{ v: "", t: "— sem referência —" }].concat(
+      (d.refs || [])
+        .filter(function (r) { return !area || +r.area === +area; })
+        .slice().sort(function (x, y) { return (+x.num || 0) - (+y.num || 0); })
+        .map(function (r) { return { v: r.id, t: r.num + ". " + r.titulo }; }));
+  };
   var ativs = f.ativs.map(function (a) { return { v: a.nome, t: a.nome }; });
 
   $("#topoSub").textContent = "novo lançamento";
@@ -297,7 +321,9 @@ function abreForm() {
       '<div class="sub" id="fDur">duração —</div>' +
       '<div class="cmp"><label>Área</label><select id="fArea">' + opcoes(areas, "") + '</select></div>' +
       '<div class="cmp"><label>Atividade</label><select id="fAtiv">' + opcoes(ativs, "") + '</select></div>' +
-      '<div class="cmp"><label>Referência</label><select id="fRef">' + opcoes(refs, "") + '</select></div>' +
+      '<div class="cmp"><label>Referência</label><select id="fRef"></select></div>' +
+      '<div class="cmp" id="fModoCx" style="display:none"><label>Modo da revisão</label><select id="fModo">' +
+        opcoes((f.modos || []).map(function (m) { return { v: m.cod, t: m.nome }; }), "") + '</select></div>' +
       '<div id="fEsp"></div>' +
       '<div id="fMarc"></div>' +
       '<div id="fRot"></div>' +
@@ -308,8 +334,15 @@ function abreForm() {
       '<div class="erro" id="fErr"></div>' +
     '</div>';
 
+  var pintaRefs = function () {
+    var ant = $("#fRef").value;
+    $("#fRef").innerHTML = opcoes(refsDaArea($("#fArea").value), ant);
+  };
+  pintaRefs();
+  $("#fArea").onchange = function () { pintaRefs(); camposEsp(); };
   $("#fIni").oninput = $("#fFim").oninput = mostraDur;
   $("#fAtiv").onchange = $("#fRef").onchange = camposEsp;
+  if ($("#fModo")) $("#fModo").onchange = camposEsp;
   $("#fVoltar").onclick = function () { vaiPara("painel"); };
   $("#fSalvar").onclick = salvaLanc;
   camposEsp();
@@ -326,6 +359,17 @@ function camposEsp() {
   var a = ativDe($("#fAtiv").value), r = refDe($("#fRef").value);
   var f = A.dados.formulario;
   var h = "";
+  /* Numa atividade com modos quem decide os campos é o MODO, como no
+     computador. As regras descem no panorama, em f.modos: o app não guarda
+     cópia delas. */
+  var cxM = $("#fModoCx");
+  if (cxM) cxM.style.display = (a && a.modos) ? "" : "none";
+  if (a && a.modos) {
+    var md = (f.modos || []).filter(function (m) { return m.cod === $("#fModo").value; })[0]
+      || (f.modos || [])[0] || { campo: null };
+    a = { nome: a.nome, campo: md.campo || null, avanco: false,
+          resumo: a.resumo, flashcards: a.flashcards, questoes: false, banco: false };
+  }
   if (a) {
     if (a.campo === "pags") {
       var cabe = !(r && !r.medida) && !(a.avanco && !r);
@@ -448,6 +492,8 @@ function salvaLanc() {
     aid: uid(), em: new Date().toISOString(),
     data: $("#fData").value, ini: $("#fIni").value, fim: $("#fFim").value, dur: dur,
     areaN: +$("#fArea").value, ativ: a.nome,
+    /* o modo só vai quando a atividade tem modos */
+    modo: (a.modos && $("#fModo")) ? ($("#fModo").value || "releitura") : undefined,
     refId: $("#fRef").value ? +$("#fRef").value : undefined,
     pags: v("#fPags"), cards: v("#fCards"),
     flash: $("#fFc") && $("#fFc").checked ? v("#fFcN") : v("#fFlash"),
@@ -574,9 +620,24 @@ function pinta(aviso) {
   /* a fila local avisa o que ainda não subiu, para nenhum lançamento
      sumir em silêncio */
   if (A.pendentes.length) {
-    html += '<div class="fila">' + n0(A.pendentes.length) +
-      (A.pendentes.length === 1 ? ' lançamento aguardando envio' : ' lançamentos aguardando envio') +
-      ' · <button id="btnEnviar" style="background:none;border:0;color:var(--ui);font:inherit;cursor:pointer;padding:0;text-decoration:underline">enviar agora</button></div>';
+    /* A relação, e não só a contagem: ele pediu para ver QUAIS lançamentos
+       ainda não subiram. O aparelho só conhece os que estão aqui; depois de
+       enviados eles passam para a caixa e entram no SCE na próxima abertura
+       dele — isso o celular não tem como verificar, e a linha final diz. */
+    html += '<div class="fila"><b>' + n0(A.pendentes.length) +
+      (A.pendentes.length === 1 ? ' lançamento ainda no aparelho' : ' lançamentos ainda no aparelho') +
+      '</b><div class="filaL">' +
+      A.pendentes.map(function (x) {
+        var q = [];
+        if (x.pags) q.push(n0(x.pags) + ' pág.');
+        if (x.cards) q.push(n0(x.cards) + ' cards');
+        if (x.flash) q.push(n0(x.flash) + ' criados');
+        if (x.qFeitas) q.push(n0(x.qFeitas) + ' questões');
+        return '<div class="filaI"><span>' + esc(diaMes(x.data)) + ' · ' + esc(x.ativ) + '</span>' +
+          '<span class="sub">' + hm(x.dur) + (q.length ? ' · ' + esc(q.join(' · ')) : '') + '</span></div>';
+      }).join("") +
+      '</div><button id="btnEnviar" class="ok vazio" style="margin-top:9px">Enviar agora</button>' +
+      '<div class="sub" style="margin-top:7px">Enviados, entram no SCE quando você abrir o sistema no computador.</div></div>';
   }
 
   /* 1 — boas-vindas: saudação, data, quanto falta e se o plano fecha.
